@@ -18,8 +18,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # --- CONFIGURATION ---
-PG_CONNECTION_STRING = "postgresql://user:password@localhost:5432/your_database"
-QDRANT_URL = "http://localhost:6333"
+PG_CONNECTION_STRING = "postgresql://jethroestrada:@localhost:5432/missav_db1"
+QDRANT_URL = "http://192.168.68.150:6333"
 BATCH_SIZE = 500
 
 # Define collections to migrate based on schema
