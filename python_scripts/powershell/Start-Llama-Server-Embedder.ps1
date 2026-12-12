@@ -5,11 +5,12 @@ llama-server `
   -m "C:\Users\druiv\.cache\llama.cpp\embed_models\nomic-embed-text-v2-moe.Q4_K_M.gguf" `
   --embeddings `
   --pooling mean `
+  --n-gpu-layers 99 `
   --parallel 4 `
   --ctx-size 2048 `
-  --batch-size 512 `
-  --ubatch-size 512 `
-  --threads 8 `
+  --batch-size 2048 `
+  --ubatch-size 2048 `
+  --threads 6 `
   --host 0.0.0.0 `
   --port 8081 `
   --alias nomic-embed-2-moe `
