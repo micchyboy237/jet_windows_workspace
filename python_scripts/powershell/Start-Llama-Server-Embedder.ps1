@@ -10,7 +10,7 @@ llama-server `
   --ctx-size 2048 `
   --batch-size 2048 `
   --ubatch-size 2048 `
-  --threads 6 `
+  --cache-ram 0 `
   --host 0.0.0.0 `
   --port 8081 `
   --alias nomic-embed-2-moe `
