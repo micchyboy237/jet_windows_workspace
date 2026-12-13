@@ -1,17 +1,28 @@
+<#
+.SYNOPSIS
+    Retrieves detailed monitor information including physical dimensions, resolution, and refresh rate.
+.DESCRIPTION
+    Combines WMI EDID data with Win32_VideoController to show hardware specs 
+    and current Windows display settings without garbled text.
+#>
+
 function Get-MonitorInfo {
+    # 1. Get Physical Monitor Data (EDID)
     $basicParams = Get-WmiObject -Namespace root\wmi -Class WMIMonitorBasicDisplayParams -ErrorAction SilentlyContinue
-    $monitorIDs = Get-WmiObject -Namespace root\wmi -Class WmiMonitorID -ErrorAction SilentlyContinue
-    $videoControllers = Get-CimInstance Win32_VideoController
+    
+    # 2. Get Current Display Settings (Resolution/Refresh Rate)
+    $videoControllers = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue
+
+    if (-not $basicParams) {
+        Write-Host "No monitor information found." -ForegroundColor Red
+        return
+    }
 
     foreach ($monitor in $basicParams) {
+        # Filter only active monitors
         if ($monitor.Active -eq $false) { continue }
 
-        $idInfo = $monitorIDs | Where-Object { $_.InstanceName -eq $monitor.InstanceName }
-        
-        # Get current settings from the video controller
-        $currentRes = $videoControllers | Select-Object -First 1
-        
-        # Calculations
+        # --- Calculations ---
         $hCm = $monitor.MaxHorizontalImageSize
         $vCm = $monitor.MaxVerticalImageSize
         $diagonalInches = "N/A"
@@ -21,26 +32,30 @@ function Get-MonitorInfo {
             $diagonalCm = [Math]::Sqrt([Math]::Pow($hCm, 2) + [Math]::Pow($vCm, 2))
             $diagonalInches = "{0:N1}""" -f ($diagonalCm / 2.54)
             
+            # GCD for Aspect Ratio
             $a = $hCm; $b = $vCm
             while ($b -ne 0) { $temp = $b; $b = $a % $b; $a = $temp }
             $aspectRatio = "$($hCm/$a):$($vCm/$a)"
         }
 
-        # Decoding Strings
-        $userFriendlyName = ""
-        if ($idInfo.UserFriendlyName) {
-            $userFriendlyName = [System.Text.Encoding]::Unicode.GetString($idInfo.UserFriendlyName).TrimEnd("`0")
-        }
+        # Get current resolution from the first active video controller
+        # Note: In multi-monitor setups, this might show the primary monitor's stats for all entries
+        $currentRes = $videoControllers | Select-Object -First 1
 
+        # --- Output Object ---
         [PSCustomObject]@{
-            "Monitor Name"       = if ($userFriendlyName) { $userFriendlyName } else { "Generic PnP Monitor" }
             "Physical Size"      = $diagonalInches
+            "Dimensions (cm)"    = "${hCm}cm x ${vCm}cm"
             "Aspect Ratio"       = $aspectRatio
-            "Current Resolution" = "$($currentRes.CurrentHorizontalResolution) x $($currentRes.CurrentVerticalResolution)"
-            "Current Refresh"    = "$($currentRes.CurrentRefreshRate) Hz"
+            "Current Resolution" = if ($currentRes) { "$($currentRes.CurrentHorizontalResolution) x $($currentRes.CurrentVerticalResolution)" } else { "N/A" }
+            "Refresh Rate (Hz)"  = if ($currentRes) { $currentRes.CurrentRefreshRate } else { "N/A" }
+            "Color Depth"        = if ($currentRes) { "$($currentRes.CurrentBitsPerPixel)-bit" } else { "N/A" }
             "Video Input"        = if ($monitor.VideoInputType -eq 1) { "Digital" } else { "Analog" }
         }
     }
 }
 
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host "       Monitor Info (Hardware + Settings)      " -ForegroundColor Cyan
+Write-Host "==========================================================" -ForegroundColor Cyan
 Get-MonitorInfo | Format-List
