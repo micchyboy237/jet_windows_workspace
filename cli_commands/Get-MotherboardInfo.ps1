@@ -1,0 +1,1 @@
+Get-CimInstance Win32_BaseBoard | Format-List Manufacturer, Product
